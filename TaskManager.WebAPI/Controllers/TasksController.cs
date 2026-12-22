@@ -132,4 +132,21 @@ public class TasksController : ControllerBase
         return NoContent();
     }
 
+    [HttpPatch("{id}/status")]
+    public async Task<IActionResult> UpdateTaskStatus(
+    int id,
+    UpdateTaskStatusDto dto)
+    {
+        var task = await _context.Tasks.FindAsync(id);
+
+        if (task == null)
+            return NotFound();
+
+        task.Status = dto.Status;
+        task.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
 }
