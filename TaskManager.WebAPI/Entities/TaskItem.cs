@@ -8,7 +8,7 @@ public class TaskItem
 
     public string? Description { get; set; }
 
-    public TaskStatus Status { get; set; } = TaskStatus.Pending;
+    public TaskItemStatus Status { get; set; } = TaskItemStatus.Pending;
 
     public TaskPriority Priority { get; set; } = TaskPriority.Medium;
 
@@ -23,7 +23,7 @@ public class TaskItem
     public User User { get; set; } = null!;
 }
 
-public enum TaskStatus
+public enum TaskItemStatus
 {
     Pending = 0,
     InProgress = 1,
