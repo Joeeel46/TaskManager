@@ -1,8 +1,10 @@
-
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using TaskManager.WebAPI.Entities;
 
+[Authorize]
 [Route("api/[controller]")]
 [ApiController]
 public class TasksController : ControllerBase
@@ -14,10 +16,19 @@ public class TasksController : ControllerBase
         _context = context;
     }
 
+    private int GetUserId()
+    {
+        return int.Parse(
+            User.FindFirstValue(ClaimTypes.NameIdentifier)!
+        );
+    }
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<TaskResponseDto>>> GetTasks()
     {
+        var userId = GetUserId();
         var tasks = await _context.Tasks
+            .Where(task => task.UserId == userId)
             .Select(task => new TaskResponseDto
             {
                 Id = task.Id,
@@ -37,8 +48,9 @@ public class TasksController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<TaskResponseDto>> GetTask(int id)
     {
+        var userId = GetUserId();
         var task = await _context.Tasks
-            .Where(task => task.Id == id)
+            .Where(task => task.Id == id && task.UserId == userId)
             .Select(task => new TaskResponseDto
             {
                 Id = task.Id,
@@ -62,6 +74,7 @@ public class TasksController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<TaskResponseDto>> CreateTask(CreateTaskDto dto)
     {
+        var userId = GetUserId();
         var task = new TaskItem
         {
             Title = dto.Title,
@@ -69,7 +82,8 @@ public class TasksController : ControllerBase
             Status = dto.Status,
             Priority = dto.Priority,
             DueDate = dto.DueDate,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            UserId = userId
         };
 
         _context.Tasks.Add(task);
@@ -99,7 +113,10 @@ public class TasksController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateTask(int id, UpdateTaskDto dto)
     {
-        var task = await _context.Tasks.FindAsync(id);
+        var userId = GetUserId();
+        var task = await _context.Tasks
+            .FirstOrDefaultAsync(task => 
+                task.Id == id && task.UserId == userId);
 
         if (task == null)
             return NotFound();
@@ -120,7 +137,10 @@ public class TasksController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteTask(int id)
     {
-        var task = await _context.Tasks.FindAsync(id);
+        var userId = GetUserId();
+        var task = await _context.Tasks
+            .FirstOrDefaultAsync(task => 
+            task.Id == id && task.UserId == userId);
 
         if (task == null)
             return NotFound();
@@ -137,7 +157,10 @@ public class TasksController : ControllerBase
     int id,
     UpdateTaskStatusDto dto)
     {
-        var task = await _context.Tasks.FindAsync(id);
+        var userId = GetUserId();
+        var task = await _context.Tasks
+            .FirstOrDefaultAsync(task =>
+                task.Id == id && task.UserId == userId);
 
         if (task == null)
             return NotFound();
